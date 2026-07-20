@@ -1,0 +1,77 @@
+---
+# Playbook: Configuration Compliance Check
+# Validates that devices meet security and operational baselines.
+# Reports violations without making changes (audit mode).
+#
+# Usage: ansible-playbook playbooks/compliance_check.yml
+
+- name: Run compliance checks on all network devices
+  hosts: all
+  gather_facts: false
+
+  vars:
+    compliance_failures: []
+
+  tasks:
+    # --- Collect device state ---
+    - name: Gather current configuration
+      cisco.ios.ios_command:
+        commands:
+          - show running-config
+      register: running_config
+
+    - name: Gather NTP status
+      cisco.ios.ios_command:
+        commands:
+          - show ntp associations
+      register: ntp_status
+
+    - name: Gather interface status
+      cisco.ios.ios_command:
+        commands:
+          - show ip interface brief
+      register: interface_status
+
+    # --- Compliance checks ---
+    - name: "CHECK: SSH is enabled (no Telnet)"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['FAIL: Telnet is enabled — SSH only is required'] }}"
+      when: "'transport input telnet' in running_config.stdout[0]"
+
+    - name: "CHECK: Enable secret is configured (not enable password)"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['FAIL: Using enable password instead of enable secret'] }}"
+      when: >
+        'enable password' in running_config.stdout[0] and
+        'enable secret' not in running_config.stdout[0]
+
+    - name: "CHECK: Banner is present"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['FAIL: No login banner configured'] }}"
+      when: "'banner login' not in running_config.stdout[0]"
+
+    - name: "CHECK: Logging is configured"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['FAIL: No syslog server configured'] }}"
+      when: "'logging host' not in running_config.stdout[0]"
+
+    - name: "CHECK: NTP is synchronized"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['WARN: NTP not synchronized'] }}"
+      when: "'synchronized' not in ntp_status.stdout[0]"
+
+    - name: "CHECK: No shutdown interfaces in unexpected state"
+      ansible.builtin.set_fact:
+        compliance_failures: "{{ compliance_failures + ['WARN: One or more interfaces are administratively down'] }}"
+      when: "'administratively down' in interface_status.stdout[0]"
+
+    # --- Report ---
+    - name: Compliance report — PASS
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: ALL CHECKS PASSED"
+      when: compliance_failures | length == 0
+
+    - name: Compliance report — FAILURES
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ compliance_failures | length }} issue(s) found — {{ compliance_failures }}"
+      when: compliance_failures | length > 0
