@@ -1,0 +1,40 @@
+---
+# Playbook: VLAN Provisioning
+# Deploys a consistent VLAN database across all switches
+# and configures trunk interfaces.
+#
+# Usage: ansible-playbook playbooks/vlan_provisioning.yml
+
+- name: Provision VLANs across all switches
+  hosts: switches
+  gather_facts: false
+
+  tasks:
+    - name: Create VLANs
+      cisco.ios.ios_vlans:
+        config:
+          - vlan_id: "{{ item.id }}"
+            name: "{{ item.name }}"
+            state: active
+        state: merged
+      loop: "{{ vlans }}"
+      register: vlan_result
+
+    - name: Configure trunk interfaces
+      cisco.ios.ios_l2_interfaces:
+        config:
+          - name: "{{ item }}"
+            mode: trunk
+            trunk:
+              allowed_vlans: "{{ trunk_allowed_vlans }}"
+              native_vlan: "{{ trunk_native_vlan }}"
+        state: merged
+      loop: "{{ trunk_interfaces }}"
+
+    - name: Save running configuration
+      cisco.ios.ios_config:
+        save_when: modified
+
+    - name: Display VLAN changes
+      ansible.builtin.debug:
+        msg: "VLANs provisioned on {{ inventory_hostname }}: {{ vlans | map(attribute='id') | list }}"
