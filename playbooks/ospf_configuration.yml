@@ -1,0 +1,13 @@
+---
+# Playbook: OSPF Configuration
+# Deploys OSPF routing using the ospf_config role.
+# Generates configuration from Jinja2 templates and applies it.
+#
+# Usage: ansible-playbook playbooks/ospf_configuration.yml
+
+- name: Deploy OSPF configuration to core routers
+  hosts: routers
+  gather_facts: false
+
+  roles:
+    - role: ospf_config
