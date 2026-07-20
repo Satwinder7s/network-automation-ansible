@@ -1,0 +1,20 @@
+---
+# OSPF Configuration
+ospf_process_id: 1
+ospf_router_id_map:
+  core-rtr-01: "1.1.1.1"
+  core-rtr-02: "2.2.2.2"
+
+ospf_networks:
+  - network: "10.0.0.0"
+    wildcard: "0.0.255.255"
+    area: 0
+  - network: "192.168.1.0"
+    wildcard: "0.0.0.255"
+    area: 0
+
+ospf_passive_interfaces:
+  - Loopback0
+
+# Backup settings
+config_backup_dir: "/opt/network-backups"

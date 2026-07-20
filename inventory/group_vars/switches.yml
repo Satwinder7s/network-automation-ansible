@@ -1,0 +1,29 @@
+---
+# VLAN definitions — managed centrally, pushed everywhere
+vlans:
+  - id: 10
+    name: MGMT
+    description: "Management network"
+  - id: 20
+    name: USERS
+    description: "End-user workstations"
+  - id: 30
+    name: VOIP
+    description: "Voice traffic"
+  - id: 40
+    name: SERVERS
+    description: "Server farm"
+  - id: 99
+    name: NATIVE
+    description: "Native VLAN - untagged"
+
+# Trunk configuration
+trunk_interfaces:
+  - GigabitEthernet0/1
+  - GigabitEthernet0/2
+
+trunk_allowed_vlans: "10,20,30,40,99"
+trunk_native_vlan: 99
+
+# Backup settings
+config_backup_dir: "/opt/network-backups"
