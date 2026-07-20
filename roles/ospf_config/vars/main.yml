@@ -1,0 +1,6 @@
+---
+# Default OSPF settings — override in group_vars or host_vars
+ospf_process_id: 1
+ospf_reference_bandwidth: 10000
+ospf_networks: []
+ospf_passive_interfaces: []

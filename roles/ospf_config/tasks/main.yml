@@ -1,0 +1,29 @@
+---
+- name: Generate OSPF configuration from template
+  ansible.builtin.template:
+    src: ospf.j2
+    dest: "/tmp/{{ inventory_hostname }}_ospf.cfg"
+    mode: "0640"
+  delegate_to: localhost
+
+- name: Deploy OSPF configuration
+  cisco.ios.ios_config:
+    src: "/tmp/{{ inventory_hostname }}_ospf.cfg"
+  register: ospf_deploy
+  notify: save configuration
+
+- name: Verify OSPF neighbors
+  cisco.ios.ios_command:
+    commands:
+      - show ip ospf neighbor
+  register: ospf_neighbors
+
+- name: Display OSPF neighbor status
+  ansible.builtin.debug:
+    msg: "{{ ospf_neighbors.stdout_lines }}"
+
+- name: Clean up temp config file
+  ansible.builtin.file:
+    path: "/tmp/{{ inventory_hostname }}_ospf.cfg"
+    state: absent
+  delegate_to: localhost

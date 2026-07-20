@@ -1,0 +1,15 @@
+{# OSPF Configuration Template
+   Generates IOS OSPF config from group_vars.
+   Router ID is mapped per-host to keep it deterministic. #}
+
+router ospf {{ ospf_process_id }}
+ router-id {{ ospf_router_id_map[inventory_hostname] }}
+ auto-cost reference-bandwidth 10000
+ log-adjacency-changes detail
+{% for network in ospf_networks %}
+ network {{ network.network }} {{ network.wildcard }} area {{ network.area }}
+{% endfor %}
+{% for iface in ospf_passive_interfaces %}
+ passive-interface {{ iface }}
+{% endfor %}
+!
